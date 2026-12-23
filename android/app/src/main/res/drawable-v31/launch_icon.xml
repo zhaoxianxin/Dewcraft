@@ -1,0 +1,3 @@
+<!-- Android masks the outer third of a splash icon. Keep the whole gear visible. -->
+<inset xmlns:android="http://schemas.android.com/apk/res/android"
+    android:drawable="@drawable/dew_emblem" android:inset="17%" />

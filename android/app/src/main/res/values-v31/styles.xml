@@ -1,0 +1,6 @@
+<resources>
+    <style name="DewcraftTheme" parent="DewcraftBase">
+        <item name="android:windowSplashScreenBackground">@color/launch_teal</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/launch_icon</item>
+    </style>
+</resources>

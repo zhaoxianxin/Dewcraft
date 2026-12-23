@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<document type="com.apple.InterfaceBuilder3.CocoaTouch.Storyboard.XIB" version="3.0" toolsVersion="23504" targetRuntime="iOS.CocoaTouch" propertyAccessControl="none" useAutolayout="YES" launchScreen="YES" useTraitCollections="YES" useSafeAreas="YES" colorMatched="YES" initialViewController="Dew-vc-001">
+    <device id="retina6_12" orientation="portrait" appearance="light"/>
+    <dependencies>
+        <deployment identifier="iOS"/>
+        <plugIn identifier="com.apple.InterfaceBuilder.IBCocoaTouchPlugin" version="23506"/>
+        <capability name="Safe area layout guides" minToolsVersion="9.0"/>
+        <capability name="documents saved in the Xcode 8 format" minToolsVersion="8.0"/>
+    </dependencies>
+    <scenes>
+        <scene sceneID="Dew-sc-001">
+            <objects>
+                <viewController id="Dew-vc-001" sceneMemberID="viewController">
+                    <view key="view" clipsSubviews="YES" contentMode="scaleToFill" id="Dew-bg-001">
+                        <rect key="frame" x="0.0" y="0.0" width="393" height="852"/>
+                        <autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
+                        <subviews>
+                            <imageView clipsSubviews="YES" userInteractionEnabled="NO" contentMode="scaleAspectFill" image="ravine.png" translatesAutoresizingMaskIntoConstraints="NO" id="Dew-bg-002">
+                                <rect key="frame" x="0.0" y="0.0" width="393" height="852"/>
+                            </imageView>
+                            <view hidden="YES" userInteractionEnabled="NO" translatesAutoresizingMaskIntoConstraints="NO" id="Dew-sp-001" userLabel="Menu alignment">
+                                <rect key="frame" x="196" y="280.5" width="1" height="316"/>
+                                <constraints>
+                                    <constraint firstAttribute="width" constant="1" id="Dew-cs-001"/>
+                                </constraints>
+                            </view>
+                            <imageView userInteractionEnabled="NO" contentMode="scaleAspectFit" image="emblem.png" translatesAutoresizingMaskIntoConstraints="NO" id="Dew-em-001">
+                                <rect key="frame" x="106" y="190" width="181" height="181"/>
+                                <constraints>
+                                    <constraint firstAttribute="width" secondItem="Dew-em-001" secondAttribute="height" id="Dew-cs-002"/>
+                                </constraints>
+                            </imageView>
+                            <label opaque="NO" userInteractionEnabled="NO" text="滴 答 工 坊" textAlignment="center" adjustsFontSizeToFit="YES" minimumScaleFactor="0.5" baselineAdjustment="alignCenters" translatesAutoresizingMaskIntoConstraints="NO" id="Dew-tt-001">
+                                <rect key="frame" x="90" y="379" width="213" height="65"/>
+                                <fontDescription key="fontDescription" type="system" weight="semibold" pointSize="52"/>
+                                <color key="textColor" red="1" green="0.9647" blue="0.8471" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
+                            </label>
+                            <label opaque="NO" userInteractionEnabled="NO" text="D E W C R A F T" textAlignment="center" adjustsFontSizeToFit="YES" minimumScaleFactor="0.5" baselineAdjustment="alignCenters" translatesAutoresizingMaskIntoConstraints="NO" id="Dew-tt-002">
+                                <rect key="frame" x="141" y="442" width="111" height="23"/>
+                                <fontDescription key="fontDescription" type="system" weight="semibold" pointSize="19"/>
+                                <color key="textColor" red="1" green="0.8392" blue="0.5412" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
+                            </label>
+                        </subviews>
+                        <viewLayoutGuide key="safeArea" id="Dew-sa-001"/>
+                        <color key="backgroundColor" red="0.02745" green="0.1451" blue="0.1686" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
+                        <constraints>
+                            <constraint firstItem="Dew-bg-002" firstAttribute="top" secondItem="Dew-bg-001" secondAttribute="top" id="Dew-cs-003"/>
+                            <constraint firstItem="Dew-bg-002" firstAttribute="bottom" secondItem="Dew-bg-001" secondAttribute="bottom" id="Dew-cs-004"/>
+                            <constraint firstItem="Dew-bg-002" firstAttribute="leading" secondItem="Dew-bg-001" secondAttribute="leading" id="Dew-cs-005"/>
+                            <constraint firstItem="Dew-bg-002" firstAttribute="trailing" secondItem="Dew-bg-001" secondAttribute="trailing" id="Dew-cs-006"/>
+                            <constraint firstItem="Dew-sp-001" firstAttribute="centerX" secondItem="Dew-bg-001" secondAttribute="centerX" id="Dew-cs-007"/>
+                            <constraint firstItem="Dew-sp-001" firstAttribute="centerY" secondItem="Dew-sa-001" secondAttribute="centerY" id="Dew-cs-008"/>
+                            <constraint firstItem="Dew-sp-001" firstAttribute="height" secondItem="Dew-bg-001" secondAttribute="width" multiplier="0.805" priority="999" id="Dew-cs-009"/>
+                            <constraint firstItem="Dew-sp-001" firstAttribute="height" relation="lessThanOrEqual" secondItem="Dew-sa-001" secondAttribute="height" multiplier="0.5" id="Dew-cs-010"/>
+                            <constraint firstItem="Dew-em-001" firstAttribute="centerX" secondItem="Dew-bg-001" secondAttribute="centerX" id="Dew-cs-011"/>
+                            <constraint firstItem="Dew-em-001" firstAttribute="centerY" secondItem="Dew-sp-001" secondAttribute="top" id="Dew-cs-012"/>
+                            <constraint firstItem="Dew-em-001" firstAttribute="height" secondItem="Dew-sp-001" secondAttribute="height" multiplier="4:7" id="Dew-cs-013"/>
+                            <constraint firstItem="Dew-tt-001" firstAttribute="centerX" secondItem="Dew-bg-001" secondAttribute="centerX" id="Dew-cs-014"/>
+                            <constraint firstItem="Dew-tt-001" firstAttribute="centerY" secondItem="Dew-sa-001" secondAttribute="centerY" constant="-27" id="Dew-cs-015"/>
+                            <constraint firstItem="Dew-tt-001" firstAttribute="width" secondItem="Dew-sp-001" secondAttribute="height" multiplier="0.67" id="Dew-cs-016"/>
+                            <constraint firstItem="Dew-tt-002" firstAttribute="centerX" secondItem="Dew-bg-001" secondAttribute="centerX" id="Dew-cs-017"/>
+                            <constraint firstItem="Dew-tt-002" firstAttribute="centerY" secondItem="Dew-sa-001" secondAttribute="centerY" constant="15" id="Dew-cs-018"/>
+                            <constraint firstItem="Dew-tt-002" firstAttribute="width" secondItem="Dew-sp-001" secondAttribute="height" multiplier="0.35" id="Dew-cs-019"/>
+                        </constraints>
+                    </view>
+                </viewController>
+                <placeholder placeholderIdentifier="IBFirstResponder" id="Dew-fr-001" sceneMemberID="firstResponder"/>
+            </objects>
+        </scene>
+    </scenes>
+    <resources>
+        <image name="ravine.png" width="867" height="1815"/>
+        <image name="emblem.png" width="640" height="640"/>
+    </resources>
+</document>

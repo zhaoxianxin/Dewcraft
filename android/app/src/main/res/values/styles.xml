@@ -1,0 +1,8 @@
+<resources>
+    <color name="launch_teal">#07252B</color>
+    <style name="DewcraftBase" parent="@android:style/Theme.Material.NoActionBar.Fullscreen">
+        <item name="android:colorBackground">@color/launch_teal</item>
+        <item name="android:windowBackground">@drawable/launch_background</item>
+    </style>
+    <style name="DewcraftTheme" parent="DewcraftBase" />
+</resources>
