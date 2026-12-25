@@ -1,6 +1,7 @@
 #pragma once
 #include <array>
 #include <cmath>
+#include <cstdint>
 #include <string>
 #include <vector>
 
@@ -34,6 +35,8 @@ struct Part {
 struct Pair {
     int type = 0;
     Point source, jar;
+    // Ordered effects of successive tools. Empty for classic levels and workshop saves.
+    std::string relay = {};
 };
 struct Level {
     std::vector<Pair> pairs;
@@ -46,11 +49,17 @@ struct Drop {
     float age = 0, delay = 0, cooldown = 0;
     int last = -1, hit = -1;
     Point exit, out;
+    int progress = 0;
+    std::uint64_t contacts = 0;
     explicit Drop(const Pair& s) : p(s.source), v{0, 35}, type(s.type) {}
 };
 // Returns -1 while in flight, -2 for a lost droplet, otherwise the jar index.
 int tick(Drop& d, const Level& level, const std::vector<Part>& parts);
 bool decode(std::string line, Level& level);
 std::string encode(const Level& level);
+// Trace one source using the same fixed steps as live play. Returns the receiving jar or -2.
+int trace(const Level& level, const std::vector<Part>& pieces, const Pair& source,
+          int* progress = nullptr);
+float rotation(float degrees, bool relay);
 bool solved(const Level& l, const std::vector<Part>& pieces);
 } // namespace dew

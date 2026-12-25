@@ -36,6 +36,22 @@ static bool collide(Drop& d, const Part& part, int id, Point prev) {
     d.cooldown = .069f;
     return true;
 }
+// Judge the motion leaving a tool, never its stored position or reference angle.
+// Rails and sponges set their exit velocity before their animation finishes.
+static bool matches(char effect, Point in, const Drop& d) {
+    Point out = d.delay > 0 ? d.out : d.v;
+    switch (effect) {
+    case 'L': return out.x <= -80;
+    case 'R': return out.x >= 80;
+    case 'U': return out.y <= -65;
+    case 'D': return out.y >= 65;
+    case 'F': return out.dot(out) >= 360 * 360;
+    case 'S': return out.dot(out) <= 50 * 50;
+    case 'C': return (in.x <= -65 && out.x >= 65) || (in.x >= 65 && out.x <= -65);
+    case 'T': return d.delay > 0;
+    default: return false;
+    }
+}
 int tick(Drop& d, const Level& level, const std::vector<Part>& parts) {
     d.hit = -1;
     d.age += dt;
@@ -58,28 +74,49 @@ int tick(Drop& d, const Level& level, const std::vector<Part>& parts) {
     for (size_t i = 0; i < level.pairs.size(); ++i) {
         auto& jar = level.pairs[i];
         if (prev.y <= jar.jar.y && d.p.y > jar.jar.y && std::abs(d.p.x - jar.jar.x) < 24)
-            return d.type == jar.type ? int(i) : -2;
+            return d.type == jar.type && d.progress == int(jar.relay.size()) ? int(i) : -2;
     }
     for (size_t i = 0; i < level.walls.size(); ++i)
         if (collide(d, level.walls[i], int(i) + 100, prev))
             return -1;
-    for (size_t i = 0; i < parts.size(); ++i)
-        if (collide(d, parts[i], int(i), prev))
-            break;
+    Point incoming = d.v;
+    for (size_t i = 0; i < parts.size(); ++i) {
+        if (!collide(d, parts[i], int(i), prev))
+            continue;
+        // A loop over the same piece cannot pay for another leg of the relay.
+        // The editor and decoder cap inventory at 48 pieces.
+        if (i < 64 && !(d.contacts & (std::uint64_t(1) << i))) {
+            d.contacts |= std::uint64_t(1) << i;
+            for (const auto& pair : level.pairs)
+                if (pair.type == d.type && d.progress < int(pair.relay.size()) &&
+                    matches(pair.relay[d.progress], incoming, d))
+                    ++d.progress;
+        }
+        break;
+    }
     return -1;
+}
+float rotation(float degrees, bool relay) {
+    float angle = std::round(std::remainder(degrees, 360.f));
+    float detent = std::round(angle / 15.f) * 15.f;
+    return relay && std::abs(detent - angle) <= 5 ? detent : angle;
+}
+int trace(const Level& level, const std::vector<Part>& pieces, const Pair& source, int* progress) {
+    Drop d(source);
+    int result;
+    do {
+        result = tick(d, level, pieces);
+    } while (result == -1);
+    if (progress)
+        *progress = d.progress;
+    return result;
 }
 bool solved(const Level& l, const std::vector<Part>& pieces) {
     if (l.pairs.empty())
         return false;
-    for (size_t i = 0; i < l.pairs.size(); ++i) {
-        Drop d(l.pairs[i]);
-        int result;
-        do {
-            result = tick(d, l, pieces);
-        } while (result == -1);
-        if (result != int(i))
+    for (size_t i = 0; i < l.pairs.size(); ++i)
+        if (trace(l, pieces, l.pairs[i]) != int(i))
             return false;
-    }
     return true;
 }
 std::string encode(const Level& l) {
@@ -94,6 +131,11 @@ std::string encode(const Level& l) {
     }
     for (int count : l.stock)
         s << count << " ";
+    if (!l.pairs.empty() && !l.pairs.front().relay.empty()) {
+        s << "relay";
+        for (const auto& p : l.pairs)
+            s << " " << p.relay;
+    }
     return s.str();
 }
 bool decode(std::string line, Level& level) {
@@ -127,6 +169,17 @@ bool decode(std::string line, Level& level) {
     for (auto& count : l.stock)
         if (!(s >> count) || count < 0 || count > 12)
             return false;
+    std::string tag;
+    if (s >> tag) {
+        if (tag != "relay")
+            return false;
+        for (auto& p : l.pairs)
+            if (!(s >> p.relay) || p.relay.size() > 4 ||
+                p.relay.find_first_not_of("LRUDFSCT") != std::string::npos)
+                return false;
+        if (s >> tag)
+            return false;
+    }
     level = l;
     return true;
 }

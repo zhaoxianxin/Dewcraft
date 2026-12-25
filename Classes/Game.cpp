@@ -26,12 +26,30 @@ const char* instructions[] = {"转动鼓面，改变水滴的反弹方向", "液
                               "喷口能把液滴射向高处", "海绵吸收液滴，再从铜嘴缓慢滴出"};
 const char* chapters[] = {"青苔水庭", "琥珀回廊", "熔火深井", "双泉钟楼", "三色天穹"};
 const char* titles[] = {
-    "第一滴水", "折返",   "石桥", "顺水而行", "斜坡",    "逆风飞行", "越过石墙", "慢慢滴落", "接力",
-    "月牙湾",   "琥珀雨", "转角", "落叶",     "琉璃盏",  "地心火",   "余烬",     "穿行",     "回声",
-    "檐下",     "暖流",   "火花", "折光",     "钟摆",    "三重奏",   "双生泉",   "分溪",     "涟漪",
-    "水与火",   "岔路",   "相逢", "双轨",     "风铃",    "高架桥",   "绕指",     "交错",     "迷雾",
-    "双翼",     "星桥",   "回环", "灯塔",     "飞瀑",    "潮汐",     "三道光",   "星落",     "齿轮",
-    "山涧",     "流星雨", "编织", "天河",     "万流归海"};
+    "第一滴水", "折返", "石桥", "顺水而行", "斜坡",
+    "风向标", "穿过栈桥", "接住水珠", "回弹轻落", "悬空水桥",
+    "借势转弯", "顺流蓄力", "高台回落", "檐下折返", "反向火花",
+    "三段接力", "琥珀阶梯", "倒挂飞泉", "中途停靠", "先升后折",
+    "二次换向", "重力回环", "四步回廊", "虹桥尽头", "一分为二",
+    "错层飞瀑", "水火相逢", "分流再汇", "双鼓齐鸣", "逆行双泉",
+    "两岸灯火", "先后有序", "回旋蓄力", "回旋双桥", "沉浮交替",
+    "折柳穿云", "六步回声", "交错长廊", "逆风钟摆", "并蒂之泉",
+    "三色启程", "三色天平", "云间分配", "交错水网", "流转星轮",
+    "层层回落", "风火疾行", "锦缎织流", "天河倒悬", "万流归海",
+};
+const char* actionName(char code) {
+    switch (code) {
+    case 'L': return "左";
+    case 'R': return "右";
+    case 'U': return "升";
+    case 'D': return "降";
+    case 'F': return "冲";
+    case 'S': return "缓";
+    case 'C': return "折";
+    case 'T': return "蓄";
+    default: return "";
+    }
+}
 string number(int i) {
     return (i < 10 ? "0" : "") + to_string(i);
 }
@@ -68,7 +86,7 @@ struct ImageList {
     size_t count = 0;
 };
 enum class Page { Home, Map, Play, Editor, Slots };
-enum class Popup { None, Paused, Win, Guide };
+enum class Popup { None, Paused, Win, Guide, Relay };
 enum class Motion { Idle, Moving, Turning, Tap, Vessel, Barrier, TurnWall };
 struct BoardState {
     Level level;
@@ -92,7 +110,8 @@ class Game final : public Scene {
     vector<BoardState> history;
     vector<Drop> drops;
     vector<Speck> sparks;
-    std::array<int, 3> fill{};
+    std::array<int, 3> fill{}, progress{};
+    std::array<bool, 3> connected{};
     std::array<float, 3> flash{};
     int stage = 0, chapter = 0, slot = 0, selected = -1, stars = 0;
     bool custom = false, audio = true, hint = false, hinted = false, fromTray = false;
@@ -216,7 +235,31 @@ class Game final : public Scene {
         for (size_t i = labelCount; i < labels.size(); i++)
             labels[i]->setVisible(false);
     }
+    bool relay() const {
+        return !custom && !level.pairs.empty() && !level.pairs.front().relay.empty();
+    }
+    void layoutBoard() {
+        float y = top + (relay() ? 94 : 59);
+        float available = tray - 106 - y;
+        sc = std::min(1.f, available / 520);
+        boardY = y + (available - sc * 520) / 2;
+    }
+    // Re-evaluate only when a gesture ends. Keep earned drops on routes still connected.
+    void recheck() {
+        drops.clear();
+        nextDrop = 0;
+        for (size_t i = 0; i < level.pairs.size(); ++i) {
+            connected[i] = dew::trace(level, pieces, level.pairs[i], &progress[i]) == int(i);
+            if (!connected[i]) {
+                fill[i] = 0;
+                flash[i] = 0;
+            }
+        }
+    }
     void clearFlow() {
+        layoutBoard();
+        connected.fill(false);
+        progress.fill(0);
         drops.clear();
         sparks.clear();
         fill.fill(0);
@@ -247,6 +290,18 @@ class Game final : public Scene {
         history.clear();
         clearFlow();
         change(Page::Play);
+        if (stage == 5)
+            message("右 · 用道具把水滴向右送出");
+        else if (stage == 6)
+            message("左 · 朝左送出，绕开石墙");
+        else if (stage == 7)
+            message("两件接力 · 先向右送，再缓缓滴落");
+        else if (stage == 11)
+            message("先在导轨或海绵中蓄留，再高速冲出");
+        else if (stage == 13)
+            message("折 · 将向左飞的液滴折向右边");
+        else if (stage == 24 || stage == 40)
+            message("同时接通所有颜色，断流的瓶子会清空");
     }
     void save() {
         prefs->setStringForKey(slotKey().c_str(), dew::encode(level));
@@ -401,7 +456,13 @@ class Game final : public Scene {
         level = history.back().level;
         pieces = history.back().tools;
         history.pop_back();
-        clearFlow();
+        if (relay()) {
+            selected = -1;
+            motion = Motion::Idle;
+            recheck();
+        } else {
+            clearFlow();
+        }
         if (page == Page::Editor)
             save();
     }
@@ -419,6 +480,8 @@ class Game final : public Scene {
         prefs->flush();
     }
     void simulate(float delta) {
+        // Moving pieces give a live preview, but only stable layouts collect liquid.
+        bool preview = relay() && motion != Motion::Idle;
         accum += std::min(delta, .09f);
         while (accum >= dew::dt) {
             accum -= dew::dt;
@@ -438,7 +501,7 @@ class Game final : public Scene {
                 }
                 if (result == -1)
                     continue;
-                if (result >= 0 && fill[result] < 50) {
+                if (!preview && result >= 0 && fill[result] < 50) {
                     int n = ++fill[result];
                     flash[result] = .23f;
                     if (n % 4 == 1 || n == 50)
@@ -466,7 +529,7 @@ class Game final : public Scene {
                 if (fill[j] == 50)
                     full++;
             }
-            if (full == int(level.pairs.size())) {
+            if (!preview && full == int(level.pairs.size())) {
                 finish();
                 break;
             }
@@ -555,6 +618,32 @@ class Game final : public Scene {
         } else if (selected >= 0 && selected < int(pieces.size()))
             selection(pieces[selected]);
     }
+    void relayBar() {
+        const float y = top + 72;
+        float width = 0;
+        for (const auto& p : level.pairs)
+            width += 43 + p.relay.size() * 29;
+        float x = (400 - width) * .5f;
+        for (size_t i = 0; i < level.pairs.size(); ++i) {
+            const auto& pair = level.pairs[i];
+            float w = 37 + pair.relay.size() * 29;
+            draw("tooltip", {x + w / 2, y}, w, 32);
+            draw("drop" + to_string(pair.type), {x + 14, y}, 16, 20);
+            for (int j = 0; j < int(pair.relay.size()); ++j) {
+                float center = x + 36 + j * 29;
+                if (j)
+                    draw("i_next", {center - 14.5f, y}, 10, 10, 0, 178);
+                bool lit = j < progress[i];
+                text(actionName(pair.relay[j]), {center, y - 1}, 15, lit ? mint : milk);
+                if (lit)
+                    draw("white", {center, y + 10}, 13, 1.5f, 0, 230, mint);
+            }
+            if (connected[i])
+                draw("i_tick", {x + w - 10, y}, 15, 15, 0, 255, mint);
+            x += w + 6;
+        }
+        hit({200, y}, width, 35, [this] { popup = Popup::Relay; });
+    }
     void playUI() {
         float y = top + 27;
         icon(custom ? "pencil" : "levels", {39, y}, [this] {
@@ -567,6 +656,8 @@ class Game final : public Scene {
         text(custom ? "关 卡 试 玩" : "第 " + number(stage + 1) + " 关   /   50", {200, y - 13}, 12,
              gold);
         text(custom ? "作品 " + number(slot + 1) : titles[stage], {200, y + 10}, 21);
+        if (relay())
+            relayBar();
         board();
         float line = tray - 74;
         icon("undo", {38, line}, [this] { undo(); }, !history.empty(), 41);
@@ -578,7 +669,7 @@ class Game final : public Scene {
                 clearFlow();
             },
             true, 41);
-        icon("info", {306, line}, [this] { popup = Popup::Guide; }, true, 41);
+        icon("info", {306, line}, [this] { popup = relay() ? Popup::Relay : Popup::Guide; }, true, 41);
         icon(
             "hint", {362, line},
             [this] {
@@ -592,7 +683,12 @@ class Game final : public Scene {
         if (hint)
             draw("spark", {377, line - 14}, 14, 14, 0, 255, mint);
         bool dragging = motion == Motion::Moving;
-        if (selected >= 0 && !dragging) {
+        if (relay() && !dragging) {
+            bool ready = std::all_of(connected.begin(), connected.begin() + level.pairs.size(),
+                                     [](bool ok) { return ok; });
+            text(ready ? "水路已接通" : "依次接力 · 每步一件", {200, line - 9}, 13, mint);
+            text(ready ? "每瓶收集 50 滴" : "点上方水路看规则", {200, line + 11}, 12, dim);
+        } else if (selected >= 0 && !dragging) {
             int k = pieces[selected].kind;
             text(string(toolNames[k]) + "  ·  拖动旋钮", {200, line - 9}, 13, mint);
             text("拖回下方可收起", {200, line + 11}, 12, dim);
@@ -685,7 +781,23 @@ class Game final : public Scene {
         float m = (bottom + top) * .5f;
         draw("white", {200, H / 2}, 400, H, 0, 181, 0x001319);
         draw("modal", {200, m}, 342, 420);
-        if (popup == Popup::Guide) {
+        if (popup == Popup::Relay) {
+            text("水 路 接 力", {200, m - 168}, 22, gold);
+            text("每滴液体按同色顺序经过不同的道具", {200, m - 129}, 14);
+            text("看离开道具时的动作，松手后亮起绿线", {200, m - 105}, 13, mint);
+            const char* names[] = {"左 · 右", "升 · 降", "冲", "缓", "蓄", "折"};
+            const char* rules[] = {"向左或向右送出", "向上弹起或向下送出",
+                                   "高速飞出，试试喷射或强反弹", "低速滴下，试试海绵",
+                                   "在导轨或海绵中短暂停留", "把向左的液滴折向右，反之亦可"};
+            for (int i = 0; i < 6; ++i) {
+                float y = m - 65 + 28 * i;
+                text(names[i], {84, y}, 14, gold);
+                text(rules[i], {229, y}, 13, milk, 217);
+            }
+            text("同时接通所有瓶子，断流的瓶子会清空", {200, m + 110}, 13, mint);
+            button("道具手册", {123, m + 158}, [this] { popup = Popup::Guide; }, false, 132);
+            button("知道了", {277, m + 158}, [this] { popup = Popup::None; }, true, 132);
+        } else if (popup == Popup::Guide) {
             text("工坊手册", {200, m - 165}, 22, gold);
             for (int i = 0; i < 4; i++) {
                 float y = m - 106 + i * 57;
@@ -860,7 +972,7 @@ class Game final : public Scene {
         auto& t = items[selected];
         if (motion == Motion::Turning || motion == Motion::TurnWall) {
             if (distance(t.p, p) > 14)
-                t.angle = std::round(std::remainder(initial + angle(p - t.p), 360.f));
+                t.angle = dew::rotation(initial + angle(p - t.p), relay());
         } else {
             t.p = between(p + offset, t.kind == 4 ? 51 : 46, t.kind == 4 ? 50 : 45);
         }
@@ -904,6 +1016,8 @@ class Game final : public Scene {
                 message(instructions[t.kind]);
         }
         motion = Motion::Idle;
+        if (relay())
+            recheck();
         if (page == Page::Editor)
             save();
     }
@@ -931,9 +1045,7 @@ class Game final : public Scene {
         top = std::max(H > 790 ? 52.f : 24.f, H - safe.getMaxY() + 6);
         bottom = H - std::max(22.f, safe.getMinY() + 4);
         tray = bottom - 39;
-        float available = tray - 106 - (top + 59);
-        sc = std::min(1.f, available / 520);
-        boardY = top + 59 + (available - sc * 520) / 2;
+        layoutBoard();
         auto touch = EventListenerTouchOneByOne::create();
         touch->setSwallowTouches(true);
         touch->onTouchBegan = [this](Touch* t, Event*) { return begin(t); };
